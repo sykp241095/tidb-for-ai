@@ -1,13 +1,18 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 
-// Enhanced clipboard hook using modern browser APIs with fallbacks
 export const useClipboard = (resetTime = 2000) => {
   const [copied, setCopied] = useState(false)
   const [isClient, setIsClient] = useState(false)
+  const timeoutRef = useRef<NodeJS.Timeout>()
 
-  // Ensure we're on the client side
   useEffect(() => {
     setIsClient(true)
+    
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
   }, [])
 
   const copyToClipboard = useCallback(async (text: string) => {
@@ -16,11 +21,9 @@ export const useClipboard = (resetTime = 2000) => {
     }
 
     try {
-      // Modern clipboard API
       if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text)
       } else if (typeof document !== 'undefined') {
-        // Fallback for older browsers or non-secure contexts
         const textArea = document.createElement('textarea')
         textArea.value = text
         textArea.style.position = 'absolute'
@@ -41,7 +44,12 @@ export const useClipboard = (resetTime = 2000) => {
       }
 
       setCopied(true)
-      setTimeout(() => {
+      
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+      
+      timeoutRef.current = setTimeout(() => {
         setCopied(false)
       }, resetTime)
 

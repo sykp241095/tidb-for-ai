@@ -8,6 +8,12 @@ const BLOG_DIRECTORY = path.join(process.cwd(), 'content/blogs')
 
 export function getAllBlogSlugs(): string[] {
   try {
+    // Check if directory exists first
+    if (!fs.existsSync(BLOG_DIRECTORY)) {
+      console.warn('Blog directory does not exist:', BLOG_DIRECTORY)
+      return []
+    }
+    
     const files = fs.readdirSync(BLOG_DIRECTORY)
     return files
       .filter(file => file.endsWith('.md'))
